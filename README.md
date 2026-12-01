@@ -65,3 +65,8 @@ git push -u origin main
 ```
 
 Remplacer URL_DU_DEPOT par l'adresse réelle. Après test sur téléphone, ajouter ses propres captures dans `docs/captures/` et enregistrer la démonstration. Aucun dépôt ni vidéo n'a été publié automatiquement.
+
+
+<img width="2160" height="1266" alt="SmartBudget_Diagrammes-2 - Classes drawio" src="https://github.com/user-attachments/assets/48bd4ec1-0224-4d01-a40e-ae261757782d" />
+
+<img width="2160" height="1502" alt="SmartBudget_Diagrammes-1 - Cas d’utilisation drawio" src="https://github.com/user-attachments/assets/cab7eae3-4e70-414e-bebe-d62dd6d796d5" />
