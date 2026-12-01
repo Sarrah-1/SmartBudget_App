@@ -1,0 +1,20 @@
+import React,{useState} from 'react';
+import {View} from 'react-native';
+import {Text,Button,ProgressBar,IconButton,useTheme} from 'react-native-paper';
+import {PieChart} from 'react-native-gifted-charts';
+import {Page,Bloc,Choix,Champ,Actions,styles,Vide,Bulle,rouge} from '../components/UI';
+import {useBudget} from '../hooks/BudgetContext';
+import {enregistrerBudget,supprimerBudget} from '../repositories/repository';
+import type {Budget} from '../models/types';
+import {centimes,consommation,montant} from '../utils/calculs';
+const noms=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+export default function BudgetsScreen(){
+ const {data,agir}=useBudget();const theme=useTheme();
+ const [periode,setPeriode]=useState(new Date()),[mode,setMode]=useState(false),[id,setId]=useState<number|undefined>(),[cat,setCat]=useState(''),[somme,setSomme]=useState(''),[mois,setMois]=useState(''),[annee,setAnnee]=useState('');
+ function changer(n:number){setPeriode(new Date(periode.getFullYear(),periode.getMonth()+n,1));}
+ function ouvrir(b?:Budget){setId(b?.id);setCat(b?.category_id?String(b.category_id):'');setSomme(b?String(b.amount/100):'');setMois(String(b?.month||periode.getMonth()+1));setAnnee(String(b?.year||periode.getFullYear()));setMode(true);}
+ const liste=data.budgets.filter(b=>b.month===periode.getMonth()+1&&b.year===periode.getFullYear()).sort((a,b)=>Number(a.category_id!==null)-Number(b.category_id!==null));
+ if(mode)return <Page><Bloc titre={id?'Modifier le budget':'Nouveau budget'}><Choix items={[{label:'Global',value:''},...data.categories.filter(c=>c.type==='EXPENSE').map(c=>({label:c.name,value:String(c.id)}))]} value={cat} onChange={setCat}/><Champ label="Montant maximum" value={somme} onChange={setSomme} numerique/><Champ label="Mois (1 à 12)" value={mois} onChange={setMois} numerique/><Champ label="Année" value={annee} onChange={setAnnee} numerique/><Button mode="contained" onPress={()=>{if(agir(()=>enregistrerBudget({category_id:cat?Number(cat):null,amount:centimes(somme),month:Number(mois),year:Number(annee)},id))){setPeriode(new Date(Number(annee),Number(mois)-1,1));setMode(false);}}}>Enregistrer</Button><Button onPress={()=>setMode(false)}>Annuler</Button></Bloc></Page>;
+ return <Page><Bloc><View style={styles.row}><IconButton icon="chevron-left" onPress={()=>changer(-1)}/><Text variant="titleMedium" style={{fontWeight:'700'}}>{noms[periode.getMonth()]} {periode.getFullYear()}</Text><IconButton icon="chevron-right" onPress={()=>changer(1)}/></View></Bloc><Button mode="contained" icon="plus" onPress={()=>ouvrir()}>Nouveau budget</Button>{!liste.length&&<Vide texte="Aucun budget pour ce mois."/>}{liste.map(b=>{const n=consommation(b,data.transactions),p=n/b.amount;const c=data.categories.find(c=>c.id===b.category_id);const couleur=p>=1?rouge:p>=.8?'#DA9928':theme.colors.primary;
+ return <Bloc key={b.id}><View style={styles.row}>{b.category_id===null?<PieChart donut radius={48} innerRadius={36} innerCircleColor={theme.colors.surface} data={[{value:Math.min(p,1)*100,color:couleur},{value:Math.max(1-p,0)*100,color:theme.colors.surfaceVariant}].filter(x=>x.value>0)} centerLabelComponent={()=> <Text style={{fontWeight:'800'}}>{Math.round(p*100)} %</Text>}/>:<Bulle emoji={c?.icon||'📦'} couleur={c?.color}/>}<View style={{flex:1,gap:5}}><Text variant="titleSmall" style={{fontWeight:'700'}}>{c?.name||'Budget global'}</Text><Text variant="titleLarge" style={{fontWeight:'800'}}>{montant(b.amount,data.devise)}</Text><Text variant="bodySmall">Consommé : {montant(n,data.devise)}</Text><Text variant="bodySmall">Reste : {montant(b.amount-n,data.devise)}</Text></View></View>{b.category_id!==null&&<><ProgressBar progress={Math.min(p,1)} color={couleur} style={{height:9,borderRadius:8}}/><Text style={{textAlign:'right',color:couleur,fontWeight:'700'}}>{Math.round(p*100)} %</Text></>}{p>=.8&&<Text style={{color:couleur}}>{p>=1?'Limite atteinte ou dépassée !':'Attention : seuil de 80 % atteint.'}</Text>}<Actions modifier={()=>ouvrir(b)} supprimer={()=>agir(()=>supprimerBudget(b.id))}/></Bloc>;})}</Page>;
+}
